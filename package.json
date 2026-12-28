@@ -1,6 +1,6 @@
 {
   "name": "nuxt-oauth",
-  "version": "4.0.2",
+  "version": "4.0.3",
   "description": "OAuth module for your Nuxt 4 applications",
   "repository": "https://github.com/SohoHouse/nuxt-oauth",
   "license": "MIT",

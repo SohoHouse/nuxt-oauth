@@ -72,6 +72,19 @@ describe('sanitizeRedirect', () => {
     expect(sanitizeRedirect('//evil.example.com')).toBe('/')
   })
 
+  it.each([
+    '/\\evil.example.com',
+    '/\t/evil.example.com',
+    '/\r\n/evil.example.com',
+  ])('rejects %j, which browsers read as protocol-relative', (target) => {
+    expect(sanitizeRedirect(target)).toBe('/')
+    expect(decodeState(encodeState(target))).toBe('/')
+  })
+
+  it('keeps an encoded backslash, which stays on this origin', () => {
+    expect(sanitizeRedirect('/search?q=%5C')).toBe('/search?q=%5C')
+  })
+
   it('falls back to / for empty or non-string input', () => {
     expect(sanitizeRedirect('')).toBe('/')
     expect(sanitizeRedirect(undefined)).toBe('/')
