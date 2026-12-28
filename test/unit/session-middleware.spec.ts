@@ -4,6 +4,7 @@ import type { RequestEvent } from 'nuxt/server'
 
 const getOAuthSession = vi.fn()
 const saveToken = vi.fn()
+const refreshSession = vi.fn()
 
 vi.mock('nuxt/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('nuxt/server')>()),
@@ -23,6 +24,7 @@ vi.mock('../../src/runtime/server/utils/oauth', async (importOriginal) => ({
   // saveToken reaches the real session through its own module binding, so it
   // is stubbed here rather than through getOAuthSession.
   saveToken: (...args: unknown[]) => saveToken(...args),
+  refreshSession: (...args: unknown[]) => refreshSession(...args),
 }))
 
 const { useServerHooks } = await import('nuxt/server')
@@ -167,5 +169,47 @@ describe('session middleware bearer tokens', () => {
     await run()
     expect(saveToken).not.toHaveBeenCalled()
     expect(event.context.oauth).toMatchObject({ accessToken: 'held' })
+  })
+})
+
+describe('session middleware refresh', () => {
+  const clear = vi.fn()
+  const expiringIn = (ms: number) =>
+    getOAuthSession.mockResolvedValue({
+      data: { accessToken: 'old', expires: Date.now() + ms, user: {} },
+      clear,
+    })
+
+  beforeEach(() => {
+    clear.mockReset()
+    getOAuthSession.mockReset()
+    refreshSession.mockReset()
+  })
+
+  it('clears the session when the refresh token is turned down', async () => {
+    expiringIn(-1000)
+    refreshSession.mockResolvedValue(null)
+    const { event, run } = request('/planner')
+    await run()
+    expect(clear).toHaveBeenCalled()
+    expect(event.context.oauth).toBeUndefined()
+  })
+
+  it('keeps the session when the provider is unavailable', async () => {
+    expiringIn(-1000)
+    refreshSession.mockRejectedValue(new Error('502'))
+    const { event, run } = request('/planner')
+    await run()
+    expect(clear).not.toHaveBeenCalled()
+    expect(event.context.oauth).toBeUndefined()
+  })
+
+  it('uses a token that has not expired yet in the meantime', async () => {
+    expiringIn(30_000)
+    refreshSession.mockRejectedValue(new Error('502'))
+    const { event, run } = request('/planner')
+    await run()
+    expect(clear).not.toHaveBeenCalled()
+    expect(event.context.oauth).toMatchObject({ accessToken: 'old' })
   })
 })

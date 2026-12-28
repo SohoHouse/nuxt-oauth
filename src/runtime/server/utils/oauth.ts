@@ -196,7 +196,20 @@ export const setSessionTokens = (
 export const isExpired = (expires?: number) =>
   !expires || expires - Date.now() < 60_000
 
-/** Refreshes the session token in place. Returns null when refresh is impossible. */
+/**
+ * Whether the provider turned the refresh token down (`invalid_grant` and the
+ * like), as opposed to being unreachable or failing.
+ */
+export const isRefreshRejected = (e: unknown) => {
+  const err = e as any
+  const status = err?.response?.status ?? err?.status ?? err?.statusCode
+  return status === 400 || status === 401
+}
+
+/**
+ * Refreshes the session token in place. Returns null when the session can't be
+ * refreshed, and throws when it may work later, so it must not be cleared.
+ */
 export const refreshSession = async (event: RequestEvent) => {
   const session = await getOAuthSession(event)
   const { refreshToken } = session.data
@@ -209,10 +222,9 @@ export const refreshSession = async (event: RequestEvent) => {
     })
     return await saveToken(event, token)
   } catch (e) {
-    // Expected when the refresh token expired or was rotated, but it is also
-    // how a provider outage looks: the member is silently signed out either way.
     reportError('token refresh failed', e, 'warn')
-    return null
+    if (isRefreshRejected(e)) return null
+    throw e
   }
 }
 
