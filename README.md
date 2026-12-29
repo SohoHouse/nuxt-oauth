@@ -137,7 +137,7 @@ Each is mounted under every `routePrefixes` entry (`/auth/â€¦` and `/api/auth/â€
 | `GET /login?redirect-url=/path` | Redirects to the provider |
 | `GET /callback` | Exchanges the code, saves the session, redirects to the original path |
 | `GET /logout?redirect-url=/path` | Clears the session, runs `oauth:logout`, redirects |
-| `GET /refresh` | Refreshes the token and returns `{ accessToken, expires }`, or `401` |
+| `GET /refresh` | Refreshes the token and returns `{ accessToken, expires }`, `401` if the session can't be refreshed, or `503` if the provider is unavailable |
 | `GET /session` | Returns `{ authenticated, accessToken?, expires?, user? }`, refreshing if expired |
 
 `redirect-url` must be a path on your own site; anything else becomes `/`. The session middleware does not run for these routes, but does run for every other path, including ones that merely start with `/auth`, such as `/authors`.
