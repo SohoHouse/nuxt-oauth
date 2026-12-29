@@ -105,6 +105,9 @@ export const decodeState = (state?: string): string => {
 export const sanitizeRedirect = (target?: string): string => {
   if (!target || typeof target !== 'string') return '/'
   if (!target.startsWith('/') || target.startsWith('//')) return '/'
+  // Browsers read `\` as `/` and drop tabs and newlines, so `/\host` or
+  // `/<tab>/host` would leave the origin.
+  if ([...target].some((char) => char === '\\' || char < ' ')) return '/'
   return target
 }
 
