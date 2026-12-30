@@ -1,6 +1,6 @@
 {
   "name": "nuxt-oauth",
-  "version": "4.0.4",
+  "version": "4.0.5",
   "description": "OAuth module for your Nuxt 4 applications",
   "repository": "https://github.com/SohoHouse/nuxt-oauth",
   "license": "MIT",
@@ -44,5 +44,12 @@
   },
   "peerDependencies": {
     "nuxt": "^4.6.0 || ^5.0.0"
+  },
+  "resolutions": {
+    "**/css-select": "^7.0.0",
+    "**/css-what": "^8.1.0",
+    "**/domutils": "^4.1.0",
+    "**/minimatch": "^11.0.8",
+    "**/tar": "^8.0.2"
   }
 }
