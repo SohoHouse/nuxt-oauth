@@ -8,6 +8,7 @@ import {
   isAuthPath,
   isExpired,
   sanitizeRedirect,
+  isRefreshRejected,
 } from '../../src/runtime/server/utils/oauth'
 
 // authPrefix only reads event.url.
@@ -138,5 +139,19 @@ describe('fakeToken', () => {
     expect(token.access_token).toBeTruthy()
     expect(token.refresh_token).toBeTruthy()
     expect(typeof token.expires_in).toBe('number')
+  })
+})
+
+describe('isRefreshRejected', () => {
+  it.each([400, 401])('treats %i as the token being turned down', (status) => {
+    expect(isRefreshRejected({ response: { status } })).toBe(true)
+  })
+
+  it.each([429, 500, 502, 503])('treats %i as temporary', (status) => {
+    expect(isRefreshRejected({ response: { status } })).toBe(false)
+  })
+
+  it('treats a network error as temporary', () => {
+    expect(isRefreshRejected(new Error('fetch failed'))).toBe(false)
   })
 })

@@ -57,12 +57,19 @@ export default defineEventHandler(async (event) => {
     let { accessToken, expires, user } = session.data
 
     if (accessToken && isExpired(expires)) {
-      const refreshed = await refreshSession(event)
-      if (refreshed) {
-        ;({ accessToken, expires, user } = refreshed)
-      } else {
-        await session.clear()
-        accessToken = undefined
+      try {
+        const refreshed = await refreshSession(event)
+        if (refreshed) {
+          ;({ accessToken, expires, user } = refreshed)
+        } else {
+          await session.clear()
+          accessToken = undefined
+        }
+      } catch (e) {
+        // Keep the session for a later request. The token is renewed a minute
+        // early, so it may still be good for this one.
+        logError(e)
+        if (!expires || expires <= Date.now()) accessToken = undefined
       }
     }
 
